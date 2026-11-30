@@ -4,7 +4,7 @@ A React + TypeScript + Material UI frontend for managing a 5×5 grid warehouse w
 
 - **Design & Architecture**: [DESIGN.md](./DESIGN.md)
 - **AI Usage Summary**: [AI_USAGE.md](./AI_USAGE.md)
-- **Backend API Setup**: See `README.md` in the companion `warehouse-api` repository.
+- **Backend API Setup**: [API README](https://github.com/balamurugan-s-dev/warehouse-api/blob/0d31e3a6bd6547176391de45c4f8715574949c27/README.md).
 
 ## Repositories and Hosted Demo
 
@@ -110,7 +110,7 @@ npm test
 Executed locally against `http://127.0.0.1:3000` (UI) and `http://127.0.0.1:8000/api` (API) with Chromium:
 
 - **Command**: `npm test` (with `PLAYWRIGHT_JSON_OUTPUT_FILE=test-results/results.json`)
-- **Result**: **6 passed, 0 failed** (7.5s)
+- **Result**: **6 passed, 0 failed** (8.8s)
   1. `shows an error for invalid login credentials` — passed
   2. `shows the 5×5 warehouse grid and A1 transfer point` — passed
   3. `technician can load and unload a pallet` — passed
