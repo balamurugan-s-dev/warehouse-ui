@@ -7,14 +7,13 @@ import {
   Button,
   Typography,
   Box,
-  Divider,
   Chip,
   IconButton,
 } from '@mui/material';
 import CloseIcon from '@mui/icons-material/Close';
-import InventoryIcon from '@mui/icons-material/Inventory';
 import type { WarehouseLocation } from '../types';
 import { useAuth } from '../contexts/AuthContext';
+import { monoFont } from '../theme';
 
 interface PalletDetailsProps {
   open: boolean;
@@ -30,53 +29,60 @@ const PalletDetails: React.FC<PalletDetailsProps> = ({ open, location, onClose, 
   if (!location || !location.pallet) return null;
 
   const { pallet } = location;
+  const rows: Array<{ label: string; value: React.ReactNode }> = [
+    { label: 'Item', value: pallet.item_name },
+    { label: 'Quantity', value: pallet.quantity },
+    {
+      label: 'Barcode',
+      value: <Typography sx={{ fontFamily: monoFont, fontSize: '0.9rem' }}>{pallet.barcode}</Typography>,
+    },
+    { label: 'Loaded', value: new Date(pallet.loaded_at).toLocaleString() },
+  ];
 
   return (
-    <Dialog open={open} onClose={onClose} maxWidth="sm" fullWidth>
-      <DialogTitle sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-          <InventoryIcon color="primary" />
-          <Typography variant="h6">Location {location.label} — Pallet Details</Typography>
+    <Dialog open={open} onClose={onClose} maxWidth="xs" fullWidth>
+      <DialogTitle sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 2 }}>
+        <Box>
+          <Typography variant="h6">Pallet {pallet.pallet_number}</Typography>
+          <Chip label={`Location ${location.label}`} size="small" variant="outlined" sx={{ mt: 0.75 }} />
         </Box>
-        <IconButton onClick={onClose} size="small" aria-label="close">
-          <CloseIcon />
+        <IconButton onClick={onClose} size="small" aria-label="Close">
+          <CloseIcon fontSize="small" />
         </IconButton>
       </DialogTitle>
-      <Divider />
       <DialogContent>
-        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, pt: 1 }}>
-          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <Typography variant="body2" color="text.secondary">Pallet Number</Typography>
-            <Chip label={pallet.pallet_number} color="primary" variant="outlined" />
-          </Box>
-          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <Typography variant="body2" color="text.secondary">Barcode</Typography>
-            <Typography variant="body1" fontFamily="monospace">{pallet.barcode}</Typography>
-          </Box>
-          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <Typography variant="body2" color="text.secondary">Item Name</Typography>
-            <Typography variant="body1">{pallet.item_name}</Typography>
-          </Box>
-          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <Typography variant="body2" color="text.secondary">Quantity</Typography>
-            <Typography variant="body1">{pallet.quantity}</Typography>
-          </Box>
-          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <Typography variant="body2" color="text.secondary">Loaded At</Typography>
-            <Typography variant="body1">{new Date(pallet.loaded_at).toLocaleString()}</Typography>
-          </Box>
+        <Box>
+          {rows.map((row, i) => (
+            <Box
+              key={row.label}
+              sx={{
+                display: 'grid',
+                gridTemplateColumns: '110px 1fr',
+                alignItems: 'center',
+                gap: 2,
+                py: 1.5,
+                borderTop: i === 0 ? 1 : 0,
+                borderBottom: 1,
+                borderColor: 'divider',
+              }}
+            >
+              <Typography variant="body2" color="text.secondary">
+                {row.label}
+              </Typography>
+              <Typography variant="body1" component="div" fontWeight={500}>
+                {row.value}
+              </Typography>
+            </Box>
+          ))}
         </Box>
       </DialogContent>
-      <Divider />
       <DialogActions sx={{ px: 3, py: 2 }}>
-        <Button onClick={onClose}>Close</Button>
+        <Button onClick={onClose} color="inherit">
+          Close
+        </Button>
         {canUnload && (
-          <Button
-            variant="contained"
-            color="warning"
-            onClick={() => onUnload(location)}
-          >
-            Unload
+          <Button variant="contained" color="warning" onClick={() => onUnload(location)}>
+            Unload pallet
           </Button>
         )}
       </DialogActions>

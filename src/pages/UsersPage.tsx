@@ -32,6 +32,8 @@ import client from '../api/client';
 import { useAuth } from '../contexts/AuthContext';
 import type { User, CreateUserRequest, UpdateUserRequest } from '../types';
 
+import PageHeader from '../components/PageHeader';
+
 const ROLES = ['auditor', 'technician'];
 
 const roleColorMap: Record<string, 'primary' | 'secondary' | 'success' | 'warning' | 'error' | 'info'> = {
@@ -214,14 +216,15 @@ const UsersPage: React.FC = () => {
 
   return (
     <Box>
-      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3, flexWrap: 'wrap', gap: 1 }}>
-        <Typography variant="h4" fontWeight="bold">
-          User Management
-        </Typography>
-        <Button variant="contained" startIcon={<AddIcon />} onClick={handleAddOpen}>
-          Add User
-        </Button>
-      </Box>
+      <PageHeader
+        title="User management"
+        subtitle="Add, edit and remove accounts."
+        action={
+          <Button variant="contained" size="large" startIcon={<AddIcon />} onClick={handleAddOpen}>
+            Add user
+          </Button>
+        }
+      />
 
       {error && (
         <Alert severity="error" sx={{ mb: 2 }}>

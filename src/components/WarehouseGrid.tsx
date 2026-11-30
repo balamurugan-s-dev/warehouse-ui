@@ -1,8 +1,9 @@
 import React from 'react';
-import { Box, Paper, Typography, useMediaQuery, useTheme } from '@mui/material';
+import { Box, ButtonBase, Typography, useTheme } from '@mui/material';
 import InventoryIcon from '@mui/icons-material/Inventory';
 import SwapHorizIcon from '@mui/icons-material/SwapHoriz';
 import type { WarehouseLocation } from '../types';
+import { statusColors, monoFont } from '../theme';
 
 interface WarehouseGridProps {
   locations: WarehouseLocation[];
@@ -12,132 +13,96 @@ interface WarehouseGridProps {
 const COLUMNS = ['A', 'B', 'C', 'D', 'E'];
 const ROWS = [1, 2, 3, 4, 5];
 
+type CellState = 'free' | 'occupied' | 'transfer';
+const STATE_LABEL: Record<CellState, string> = {
+  free: 'Free',
+  occupied: 'Occupied',
+  transfer: 'Transfer point',
+};
+
 const WarehouseGrid: React.FC<WarehouseGridProps> = ({ locations, onLocationClick }) => {
   const theme = useTheme();
-  const isSmall = useMediaQuery(theme.breakpoints.down('sm'));
-
-  const getLocation = (col: string, row: number): WarehouseLocation | undefined => {
-    const label = `${col}${row}`;
-    return locations.find((loc) => loc.label === label);
-  };
-
-  const getCellColor = (loc: WarehouseLocation | undefined, label: string): string => {
-    if (label === 'A1' || (loc && loc.is_transfer_point)) {
-      return '#90caf9'; // blue for transfer point
-    }
-    if (loc && loc.is_occupied) {
-      return '#ef9a9a'; // red for occupied
-    }
-    return '#a5d6a7'; // green for free
-  };
-
-  const getCellHoverColor = (loc: WarehouseLocation | undefined, label: string): string => {
-    if (label === 'A1' || (loc && loc.is_transfer_point)) {
-      return '#64b5f6';
-    }
-    if (loc && loc.is_occupied) {
-      return '#e57373';
-    }
-    return '#81c784';
-  };
 
   return (
     <Box
       sx={{
         display: 'grid',
-        gridTemplateColumns: `repeat(5, 1fr)`,
-        gap: { xs: 0.5, sm: 1, md: 1.5 },
-        maxWidth: 700,
+        gridTemplateColumns: 'repeat(5, 1fr)',
+        gap: { xs: 0.75, sm: 1.25 },
+        maxWidth: 640,
         mx: 'auto',
       }}
-      role="grid"
+      role="group"
       aria-label="Warehouse storage grid"
     >
       {ROWS.map((row) =>
         COLUMNS.map((col) => {
           const label = `${col}${row}`;
-          const loc = getLocation(col, row);
-          const isTransferPoint = label === 'A1' || (loc?.is_transfer_point ?? false);
+          const loc = locations.find((l) => l.label === label);
+          const isTransfer = label === 'A1' || (loc?.is_transfer_point ?? false);
           const isOccupied = loc?.is_occupied ?? false;
-          const bgColor = getCellColor(loc, label);
-          const hoverColor = getCellHoverColor(loc, label);
+          const state: CellState = isTransfer ? 'transfer' : isOccupied ? 'occupied' : 'free';
+          const c = statusColors[state];
+          const clickable = !!loc && isOccupied && !isTransfer;
+          const detail = state === 'occupied' ? loc?.pallet?.pallet_number || STATE_LABEL.occupied : STATE_LABEL[state];
 
           return (
-            <Paper
+            <ButtonBase
               key={label}
-              elevation={2}
-              role="gridcell"
-              aria-label={
-                isTransferPoint
-                  ? `${label} Transfer Point`
-                  : isOccupied
-                  ? `${label} Occupied`
-                  : `${label} Free`
-              }
-              onClick={() => {
-                if (loc && isOccupied) {
-                  onLocationClick(loc);
-                }
-              }}
+              disabled={!clickable}
+              onClick={() => loc && onLocationClick(loc)}
+              aria-label={`${label} ${STATE_LABEL[state]}`}
+              focusRipple
               sx={{
-                backgroundColor: bgColor,
-                cursor: isOccupied ? 'pointer' : 'default',
+                aspectRatio: '1',
+                minHeight: { xs: 56, sm: 88 },
                 display: 'flex',
                 flexDirection: 'column',
-                alignItems: 'center',
-                justifyContent: 'center',
-                aspectRatio: '1',
-                minHeight: isSmall ? 56 : 80,
-                borderRadius: 1,
-                transition: 'all 0.2s',
-                border: isTransferPoint ? '2px dashed #1976d2' : '1px solid transparent',
-                '&:hover': isOccupied
-                  ? {
-                      backgroundColor: hoverColor,
-                      transform: 'scale(1.03)',
-                      boxShadow: 4,
-                    }
+                alignItems: 'flex-start',
+                justifyContent: 'space-between',
+                textAlign: 'left',
+                p: { xs: 0.75, sm: 1.5 },
+                borderRadius: '10px',
+                bgcolor: c.bg,
+                border: `1px ${isTransfer ? 'dashed' : 'solid'} ${c.border}`,
+                transition: 'transform .15s, box-shadow .15s, border-color .15s',
+                '&:hover': clickable
+                  ? { transform: 'translateY(-2px)', boxShadow: '0 6px 16px rgba(15,27,45,.10)', borderColor: c.accent }
                   : {},
-                p: 0.5,
+                '&.Mui-focusVisible': { outline: `2px solid ${theme.palette.primary.main}`, outlineOffset: 2 },
               }}
             >
-              <Typography
-                variant={isSmall ? 'body2' : 'h6'}
-                fontWeight="bold"
-                color="text.primary"
-              >
-                {label}
-              </Typography>
-              {isTransferPoint && (
-                <SwapHorizIcon
-                  fontSize={isSmall ? 'small' : 'medium'}
-                  sx={{ color: '#1565c0' }}
-                  aria-hidden="true"
-                />
-              )}
-              {isTransferPoint && !isSmall && (
-                <Typography variant="caption" color="#1565c0" fontWeight="bold">
-                  TRANSFER
+              <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%' }}>
+                <Typography
+                  sx={{
+                    fontFamily: monoFont,
+                    fontWeight: 700,
+                    fontSize: { xs: '0.8rem', sm: '1rem' },
+                    color: 'text.primary',
+                  }}
+                >
+                  {label}
                 </Typography>
-              )}
-              {!isTransferPoint && isOccupied && (
-                <InventoryIcon
-                  fontSize={isSmall ? 'small' : 'medium'}
-                  sx={{ color: '#c62828' }}
-                  aria-hidden="true"
-                />
-              )}
-              {!isTransferPoint && isOccupied && !isSmall && (
-                <Typography variant="caption" color="#c62828" fontWeight="bold">
-                  OCCUPIED
+                <Box sx={{ display: { xs: 'none', sm: 'flex' }, color: c.accent }} aria-hidden="true">
+                  {state === 'transfer' && <SwapHorizIcon fontSize="small" />}
+                  {state === 'occupied' && <InventoryIcon fontSize="small" />}
+                </Box>
+              </Box>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, width: '100%', minWidth: 0 }}>
+                <Box sx={{ width: 7, height: 7, borderRadius: '50%', bgcolor: c.accent, flexShrink: 0 }} />
+                <Typography
+                  noWrap
+                  sx={{
+                    display: { xs: 'none', sm: 'block' },
+                    fontSize: '0.75rem',
+                    fontWeight: 600,
+                    color: c.fg,
+                  }}
+                >
+                  {detail}
                 </Typography>
-              )}
-              {!isTransferPoint && !isOccupied && !isSmall && (
-                <Typography variant="caption" color="#2e7d32">
-                  FREE
-                </Typography>
-              )}
-            </Paper>
+              </Box>
+            </ButtonBase>
           );
         })
       )}

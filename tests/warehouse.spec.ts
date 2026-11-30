@@ -33,9 +33,6 @@ async function loginAs(page: Page, username: string, password: string) {
   ).toBeVisible();
 }
 
-function escapeRegExp(value: string): string {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-}
 
 test.describe('Warehouse Management System E2E', () => {
   test('shows an error for invalid login credentials', async ({ page }) => {
@@ -53,9 +50,10 @@ test.describe('Warehouse Management System E2E', () => {
   }) => {
     await loginAs(page, ADMIN_USER, ADMIN_PASS);
 
-    await expect(page.getByRole('gridcell')).toHaveCount(25);
+    const grid = page.getByRole('group', { name: 'Warehouse storage grid' });
+    await expect(grid.getByRole('button')).toHaveCount(25);
     await expect(
-      page.getByRole('gridcell', { name: /A1.*transfer/i }),
+      grid.getByRole('button', { name: 'A1 Transfer point' }),
     ).toBeVisible();
   });
 
@@ -84,13 +82,13 @@ test.describe('Warehouse Management System E2E', () => {
     await page.getByRole('button', { name: 'Load Pallet' }).click();
     await expect(page.getByText('Pallet loaded successfully!')).toBeVisible();
 
-    const occupiedCell = page.getByRole('gridcell', {
+    const occupiedCell = page.getByRole('button', {
       name: `${chosenLocation} Occupied`,
     });
-    await expect(occupiedCell).toBeVisible();
+    await expect(occupiedCell).toBeVisible({ timeout: 8000 });
     await occupiedCell.click();
 
-    await expect(page.getByText(palletNum)).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Pallet ' + palletNum, exact: true })).toBeVisible();
 
     // The first click opens the unload confirmation; the second confirms it.
     await page.getByRole('button', { name: 'Unload' }).click();
@@ -98,8 +96,8 @@ test.describe('Warehouse Management System E2E', () => {
 
     await expect(page.getByText('Pallet unloaded successfully!')).toBeVisible();
     await expect(
-      page.getByRole('gridcell', { name: `${chosenLocation} Free` }),
-    ).toBeVisible();
+      page.getByRole('button', { name: `${chosenLocation} Free` }),
+    ).toBeVisible({ timeout: 8000 });
   });
 
   test('auditor can view the dashboard but cannot load pallets or manage users', async ({
@@ -116,9 +114,11 @@ test.describe('Warehouse Management System E2E', () => {
     await page.getByRole('link', { name: 'Dashboard' }).click();
     await expect(page).toHaveURL(/\/dashboard/);
     await expect(
-      page.getByRole('heading', { name: 'Auditor Dashboard' }),
+      page.getByRole('heading', { name: 'Dashboard' }),
     ).toBeVisible();
-    await expect(page.getByText('7-Day Occupancy History')).toBeVisible();
+    await expect(
+      page.getByRole('heading', { name: /7-day occupancy history/i }),
+    ).toBeVisible();
 
     // The UI should redirect auditors away from user management.
     await page.goto('/users');
@@ -190,8 +190,24 @@ test.describe('Warehouse Management System E2E', () => {
     ).toBeVisible();
 
     const table = page.getByRole('table');
-    await expect(table).toContainText(ADMIN_USER);
-    await expect(table).toContainText(AUDITOR_USER);
-    await expect(table).toContainText(TECH_USER);
+    const headers = await table.getByRole('columnheader').allTextContents();
+    const usernameColumn = headers.findIndex(
+      (header) => header.trim().toLowerCase() === 'username',
+    );
+    expect(usernameColumn).toBeGreaterThanOrEqual(0);
+
+    const rows = await table.getByRole('row').all();
+    const usernames: string[] = [];
+    for (const row of rows.slice(1)) {
+      const cells = row.getByRole('cell');
+      if ((await cells.count()) > usernameColumn) {
+        const value = await cells.nth(usernameColumn).innerText();
+        usernames.push(value.replace(/\s*You\s*$/, '').trim());
+      }
+    }
+
+    expect(usernames).toContain(ADMIN_USER);
+    expect(usernames).toContain(AUDITOR_USER);
+    expect(usernames).toContain(TECH_USER);
   });
 });

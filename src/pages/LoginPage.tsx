@@ -67,23 +67,40 @@ const LoginPage: React.FC = () => {
       sx={{
         minHeight: '100vh',
         display: 'flex',
+        flexDirection: 'column',
         alignItems: 'center',
         justifyContent: 'center',
-        backgroundColor: '#f5f5f5',
+        bgcolor: 'background.default',
         p: 2,
       }}
     >
-      <Card sx={{ maxWidth: 420, width: '100%' }}>
-        <CardContent sx={{ p: 4 }}>
-          <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', mb: 3 }}>
-            <WarehouseIcon sx={{ fontSize: 48, color: 'primary.main', mb: 1 }} />
-            <Typography variant="h5" fontWeight="bold">
-              Warehouse Manager
-            </Typography>
-            <Typography variant="body2" color="text.secondary">
-              Sign in to your account
-            </Typography>
-          </Box>
+      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25, mb: 3 }}>
+        <Box
+          sx={{
+            width: 40,
+            height: 40,
+            borderRadius: '10px',
+            bgcolor: 'primary.main',
+            color: '#fff',
+            display: 'grid',
+            placeItems: 'center',
+          }}
+        >
+          <WarehouseIcon />
+        </Box>
+        <Typography variant="h6" fontWeight={700}>
+          Warehouse Manager
+        </Typography>
+      </Box>
+
+      <Card sx={{ maxWidth: 400, width: '100%', boxShadow: '0 8px 24px rgba(15, 27, 45, 0.06)' }}>
+        <CardContent sx={{ p: { xs: 3, sm: 4 }, '&:last-child': { pb: { xs: 3, sm: 4 } } }}>
+          <Typography variant="h5" component="h1" sx={{ mb: 0.5 }}>
+            Sign in
+          </Typography>
+          <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
+            Use your warehouse account to continue.
+          </Typography>
 
           {error && (
             <Alert severity="error" sx={{ mb: 2 }}>
@@ -117,7 +134,7 @@ const LoginPage: React.FC = () => {
                     <IconButton
                       onClick={() => setShowPassword(!showPassword)}
                       edge="end"
-                      aria-label="toggle password visibility"
+                      aria-label={showPassword ? 'Hide password' : 'Show password'}
                     >
                       {showPassword ? <VisibilityOff /> : <Visibility />}
                     </IconButton>
@@ -133,7 +150,7 @@ const LoginPage: React.FC = () => {
               disabled={loading}
               startIcon={loading ? <CircularProgress size={20} color="inherit" /> : undefined}
             >
-              {loading ? 'Signing in...' : 'Sign In'}
+              {loading ? 'Signing in...' : 'Sign in'}
             </Button>
           </form>
         </CardContent>

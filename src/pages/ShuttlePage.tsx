@@ -1,18 +1,11 @@
 import React, { useState, useEffect } from 'react';
-import {
-  Box,
-  Card,
-  CardContent,
-  Typography,
-  Chip,
-  LinearProgress,
-  CircularProgress,
-  Alert,
-} from '@mui/material';
+import { Box, Card, CardContent, Typography, Chip, LinearProgress, CircularProgress, Alert, Divider } from '@mui/material';
+import { alpha } from '@mui/material/styles';
 import DirectionsBusIcon from '@mui/icons-material/DirectionsBus';
 import BatteryChargingFullIcon from '@mui/icons-material/BatteryChargingFull';
 import client from '../api/client';
 import type { ShuttleStatus } from '../types';
+import PageHeader from '../components/PageHeader';
 
 const statusColorMap: Record<string, 'success' | 'warning' | 'error' | 'info'> = {
   idle: 'success',
@@ -52,9 +45,12 @@ const ShuttlePage: React.FC = () => {
     );
   }
 
+  const header = <PageHeader title="Shuttle status" subtitle="Updates every 10 seconds." />;
+
   if (error) {
     return (
-      <Box sx={{ maxWidth: 600, mx: 'auto', mt: 4 }}>
+      <Box>
+        {header}
         <Alert severity="error">{error}</Alert>
       </Box>
     );
@@ -62,62 +58,67 @@ const ShuttlePage: React.FC = () => {
 
   if (!shuttle) {
     return (
-      <Box sx={{ maxWidth: 600, mx: 'auto', mt: 4 }}>
+      <Box>
+        {header}
         <Alert severity="info">No shuttle information available.</Alert>
       </Box>
     );
   }
 
   const batteryColor = shuttle.battery_percentage > 50 ? 'success' : shuttle.battery_percentage > 20 ? 'warning' : 'error';
+  const statusLabel = shuttle.status.charAt(0).toUpperCase() + shuttle.status.slice(1);
 
   return (
     <Box>
-      <Typography variant="h4" fontWeight="bold" sx={{ mb: 3 }}>
-        Shuttle Status
-      </Typography>
+      {header}
 
-      <Card sx={{ maxWidth: 500, mx: 'auto' }}>
-        <CardContent sx={{ p: 4 }}>
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mb: 3 }}>
-            <DirectionsBusIcon sx={{ fontSize: 48, color: 'primary.main' }} />
-            <Box>
-              <Typography variant="h5" fontWeight="bold">
-                {shuttle.identifier}
-              </Typography>
-              <Typography variant="body2" color="text.secondary">
-                Shuttle Identifier
-              </Typography>
+      <Card sx={{ maxWidth: 560 }}>
+        <CardContent sx={{ p: { xs: 2.5, sm: 3.5 }, '&:last-child': { pb: { xs: 2.5, sm: 3.5 } } }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 2 }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, minWidth: 0 }}>
+              <Box
+                sx={(theme) => ({
+                  width: 48,
+                  height: 48,
+                  borderRadius: '12px',
+                  display: 'grid',
+                  placeItems: 'center',
+                  color: 'primary.main',
+                  bgcolor: alpha(theme.palette.primary.main, 0.08),
+                  flexShrink: 0,
+                })}
+              >
+                <DirectionsBusIcon />
+              </Box>
+              <Box sx={{ minWidth: 0 }}>
+                <Typography variant="h6" noWrap>
+                  {shuttle.identifier}
+                </Typography>
+                <Typography variant="body2" color="text.secondary">
+                  Shuttle
+                </Typography>
+              </Box>
             </Box>
+            <Chip label={statusLabel} color={statusColorMap[shuttle.status] || 'default'} />
           </Box>
 
-          <Box sx={{ mb: 3 }}>
-            <Typography variant="body2" color="text.secondary" sx={{ mb: 0.5 }}>
-              Status
-            </Typography>
-            <Chip
-              label={shuttle.status.toUpperCase()}
-              color={statusColorMap[shuttle.status] || 'default'}
-              sx={{ fontWeight: 'bold', fontSize: '0.875rem' }}
-            />
-          </Box>
+          <Divider sx={{ my: 3 }} />
 
-          <Box>
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 0.5 }}>
+          <Box sx={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', mb: 1.5 }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
               <BatteryChargingFullIcon fontSize="small" color={batteryColor} />
               <Typography variant="body2" color="text.secondary">
                 Battery
               </Typography>
-              <Typography variant="body2" fontWeight="bold" sx={{ ml: 'auto' }}>
-                {shuttle.battery_percentage}%
-              </Typography>
             </Box>
-            <LinearProgress
-              variant="determinate"
-              value={shuttle.battery_percentage}
-              color={batteryColor}
-              sx={{ height: 10, borderRadius: 5 }}
-            />
+            <Typography variant="h5">{shuttle.battery_percentage}%</Typography>
           </Box>
+          <LinearProgress
+            variant="determinate"
+            value={shuttle.battery_percentage}
+            color={batteryColor}
+            sx={{ height: 8 }}
+          />
         </CardContent>
       </Card>
     </Box>

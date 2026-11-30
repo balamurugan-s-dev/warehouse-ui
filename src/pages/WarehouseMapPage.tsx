@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { Box, Typography, Fab, Snackbar, Alert, CircularProgress } from '@mui/material';
+import { Box, Button, Card, CardContent, Typography, Snackbar, Alert, CircularProgress } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
 import client from '../api/client';
 import type { WarehouseLocation } from '../types';
@@ -8,6 +8,14 @@ import WarehouseGrid from '../components/WarehouseGrid';
 import PalletDetails from '../components/PalletDetails';
 import LoadDialog from '../components/LoadDialog';
 import UnloadConfirm from '../components/UnloadConfirm';
+import PageHeader from '../components/PageHeader';
+import { statusColors } from '../theme';
+
+const LEGEND = [
+  { label: 'Free', color: statusColors.free.accent },
+  { label: 'Occupied', color: statusColors.occupied.accent },
+  { label: 'Transfer point', color: statusColors.transfer.accent },
+];
 
 const WarehouseMapPage: React.FC = () => {
   const { user } = useAuth();
@@ -79,14 +87,29 @@ const WarehouseMapPage: React.FC = () => {
     );
   }
 
+  const storage = locations.filter((l) => !l.is_transfer_point && l.label !== 'A1');
+  const occupiedCount = storage.filter((l) => l.is_occupied).length;
+  const freeCount = storage.length - occupiedCount;
+
   return (
     <Box>
-      <Typography variant="h4" fontWeight="bold" sx={{ mb: 1 }}>
-        Warehouse Map
-      </Typography>
-      <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
-        Click an occupied cell to view pallet details. Auto-refreshes every 5 seconds.
-      </Typography>
+      <PageHeader
+        title="Warehouse map"
+        subtitle="Select an occupied bay to see its pallet. Updates every 5 seconds."
+        action={
+          canLoad ? (
+            <Button
+              variant="contained"
+              size="large"
+              startIcon={<AddIcon />}
+              onClick={() => setLoadOpen(true)}
+              sx={{ width: { xs: '100%', sm: 'auto' } }}
+            >
+              Load pallet
+            </Button>
+          ) : undefined
+        }
+      />
 
       {error && (
         <Alert severity="error" sx={{ mb: 2 }}>
@@ -94,37 +117,42 @@ const WarehouseMapPage: React.FC = () => {
         </Alert>
       )}
 
-      <WarehouseGrid locations={locations} onLocationClick={handleLocationClick} />
-
-      <Box sx={{ mt: 3, display: 'flex', gap: 2, justifyContent: 'center', flexWrap: 'wrap' }}>
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-          <Box sx={{ width: 16, height: 16, borderRadius: 0.5, backgroundColor: '#a5d6a7' }} />
-          <Typography variant="caption">Free</Typography>
-        </Box>
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-          <Box sx={{ width: 16, height: 16, borderRadius: 0.5, backgroundColor: '#ef9a9a' }} />
-          <Typography variant="caption">Occupied</Typography>
-        </Box>
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-          <Box sx={{ width: 16, height: 16, borderRadius: 0.5, backgroundColor: '#90caf9', border: '1px dashed #1976d2' }} />
-          <Typography variant="caption">Transfer Point</Typography>
-        </Box>
-      </Box>
-
-      {canLoad && (
-        <Fab
-          color="primary"
-          aria-label="Load Pallet"
-          onClick={() => setLoadOpen(true)}
+      <Card>
+        <Box
           sx={{
-            position: 'fixed',
-            bottom: 24,
-            right: 24,
+            display: 'flex',
+            flexDirection: { xs: 'column', sm: 'row' },
+            alignItems: { xs: 'flex-start', sm: 'center' },
+            justifyContent: 'space-between',
+            gap: 1.5,
+            px: { xs: 2, sm: 3 },
+            py: 2,
+            borderBottom: 1,
+            borderColor: 'divider',
           }}
         >
-          <AddIcon />
-        </Fab>
-      )}
+          <Box sx={{ display: 'flex', gap: 2.5, flexWrap: 'wrap' }}>
+            {LEGEND.map((item) => (
+              <Box key={item.label} sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
+                <Box sx={{ width: 8, height: 8, borderRadius: '50%', bgcolor: item.color }} />
+                <Typography variant="body2" color="text.secondary">
+                  {item.label}
+                </Typography>
+              </Box>
+            ))}
+          </Box>
+          <Typography variant="body2" color="text.secondary">
+            <Typography component="span" variant="body2" fontWeight={600} color="text.primary">
+              {freeCount}
+            </Typography>{' '}
+            free of {storage.length} bays
+            {occupiedCount > 0 && `, ${occupiedCount} occupied`}
+          </Typography>
+        </Box>
+        <CardContent sx={{ p: { xs: 2, sm: 4 }, '&:last-child': { pb: { xs: 2, sm: 4 } } }}>
+          <WarehouseGrid locations={locations} onLocationClick={handleLocationClick} />
+        </CardContent>
+      </Card>
 
       <PalletDetails
         open={detailsOpen}
@@ -156,11 +184,7 @@ const WarehouseMapPage: React.FC = () => {
         onClose={() => setSnackbar({ ...snackbar, open: false })}
         anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
       >
-        <Alert
-          onClose={() => setSnackbar({ ...snackbar, open: false })}
-          severity={snackbar.severity}
-          variant="filled"
-        >
+        <Alert onClose={() => setSnackbar({ ...snackbar, open: false })} severity={snackbar.severity} variant="filled">
           {snackbar.message}
         </Alert>
       </Snackbar>

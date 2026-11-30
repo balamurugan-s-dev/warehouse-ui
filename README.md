@@ -6,12 +6,33 @@ A React + TypeScript + Material UI frontend for managing a 5×5 grid warehouse w
 - **AI Usage Summary**: [AI_USAGE.md](./AI_USAGE.md)
 - **Backend API Setup**: See `README.md` in the companion `warehouse-api` repository.
 
+## Repositories and Hosted Demo
+
+- **UI repository:** https://github.com/balamurugan-s-dev/warehouse-ui
+- **API repository:** https://github.com/balamurugan-s-dev/warehouse-api
+- **Hosted UI:** https://warehouse-ui-dhu5.onrender.com/
+- **Hosted API:** https://warehouse-api-ocr0.onrender.com/
+- **Login:** https://warehouse-ui-dhu5.onrender.com/login
+
 ## Supported Runtimes
 
 - **Node.js**: 18+ (verified on Node.js v26.13.1 / npm 11.20.0)
 - **Python (API)**: 3.11+ (verified on Python 3.14.7)
 
 ## Local Setup & Running
+
+Use separate uncommitted `.env` files in the API and UI repository roots. The API's Django settings load its `.env`; Playwright loads the UI's `.env` through `dotenv/config`. Put the same six local `EVAL_*` values in both files so `seed_demo` creates the accounts that Playwright later uses. These are local credentials; never commit `.env` files or use hosted passwords here.
+
+In `warehouse-api/.env`:
+
+```dotenv
+EVAL_ADMIN_USERNAME=demo_admin
+EVAL_ADMIN_PASSWORD=replace-with-your-local-admin-password
+EVAL_AUDITOR_USERNAME=demo_auditor
+EVAL_AUDITOR_PASSWORD=replace-with-your-local-auditor-password
+EVAL_TECHNICIAN_USERNAME=demo_technician
+EVAL_TECHNICIAN_PASSWORD=replace-with-your-local-technician-password
+```
 
 ### 1. Start the API (`warehouse-api`)
 
@@ -27,6 +48,16 @@ python manage.py runserver 127.0.0.1:8000 --noreload
 ```
 
 ### 2. Start the UI (`warehouse-ui`)
+
+Create `warehouse-ui/.env` with the same six local `EVAL_*` values shown above, plus these local URLs:
+
+```dotenv
+VITE_API_BASE_URL=http://127.0.0.1:8000/api
+API_BASE_URL=http://127.0.0.1:8000/api
+UI_BASE_URL=http://127.0.0.1:3000
+```
+
+Then run:
 
 ```bash
 cd warehouse-ui
@@ -79,16 +110,16 @@ npm test
 Executed locally against `http://127.0.0.1:3000` (UI) and `http://127.0.0.1:8000/api` (API) with Chromium:
 
 - **Command**: `npm test` (with `PLAYWRIGHT_JSON_OUTPUT_FILE=test-results/results.json`)
-- **Result**: **6 passed, 0 failed** (7.1s)
-  1. `shows error on invalid login credentials` — passed
-  2. `displays 5x5 warehouse grid with A1 transfer point` — passed
+- **Result**: **6 passed, 0 failed** (7.5s)
+  1. `shows an error for invalid login credentials` — passed
+  2. `shows the 5×5 warehouse grid and A1 transfer point` — passed
   3. `technician can load and unload a pallet` — passed
-  4. `auditor can view dashboard but cannot load pallets or manage users` — passed
-  5. `shuttle status page displays shuttle identifier, status, and battery` — passed
-  6. `admin can access user management and see demo users` — passed
+  4. `auditor can view the dashboard but cannot load pallets or manage users` — passed
+  5. `shuttle page shows identifier, status, and battery level` — passed
+  6. `admin can access user management and see all three demo users` — passed
 
 ## Known Limitations & Deployment Notes
 
-- **Hosted Deployment (Render Free Tier)**: Free-tier web services sleep after inactivity and experience cold starts (typically 30–60s on first request). Use a managed PostgreSQL database on Render rather than an ephemeral SQLite file for durable hosted data.
+- **Hosted Deployment (Render Free Tier)**: Free-tier web services sleep after inactivity and experience cold starts (typically 30–60s on first request). The hosted API uses a managed PostgreSQL database through `DATABASE_URL`, so durable data does not rely on the service filesystem.
 - **Polling**: Warehouse map updates from other sessions are fetched via 5-second HTTP polling rather than WebSockets.
 - **Historical Snapshots**: Live pallet load/unload operations update current occupancy immediately; daily historical rows are populated via `seed_demo` or `create_occupancy_snapshot`.
