@@ -1,11 +1,18 @@
 import { test, expect, type Page } from '@playwright/test';
 
-const ADMIN_USER = process.env.EVAL_ADMIN_USERNAME || 'demo_admin';
-const ADMIN_PASS = process.env.EVAL_ADMIN_PASSWORD || 'adminpass123';
-const AUDITOR_USER = process.env.EVAL_AUDITOR_USERNAME || 'demo_auditor';
-const AUDITOR_PASS = process.env.EVAL_AUDITOR_PASSWORD || 'auditorpass123';
-const TECH_USER = process.env.EVAL_TECHNICIAN_USERNAME || 'demo_technician';
-const TECH_PASS = process.env.EVAL_TECHNICIAN_PASSWORD || 'techpass123';
+function requiredEnv(name: string): string {
+  const value = process.env[name];
+  if (!value) {
+    throw new Error(`Missing environment variable: ${name}`);
+  }
+  return value;
+}
+const ADMIN_USER = requiredEnv('EVAL_ADMIN_USERNAME');
+const ADMIN_PASS = requiredEnv('EVAL_ADMIN_PASSWORD');
+const AUDITOR_USER = requiredEnv('EVAL_AUDITOR_USERNAME');
+const AUDITOR_PASS = requiredEnv('EVAL_AUDITOR_PASSWORD');
+const TECH_USER = requiredEnv('EVAL_TECHNICIAN_USERNAME');
+const TECH_PASS = requiredEnv('EVAL_TECHNICIAN_PASSWORD');
 
 async function loginAs(page: Page, username: string, password: string) {
   await page.goto('/login');
